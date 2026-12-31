@@ -51,7 +51,7 @@ jobs:
       # Step 4 – Apple (NavigationKit declares iOS, tvOS, macOS, watchOS and visionOS)
       enable-apple-tests: true
       package-name: "NavigationKit"
-      xcode-version: '27.2'
+      xcode-version: '27.3'
       apple-coverage-enabled: true
       apple-tests-matrix: >-
         [{"destination":"platform=iOS Simulator,arch=arm64,name=iPhone 18 Pro,OS=27.2","name":"iOS"},
