@@ -40,15 +40,6 @@ extension NavigationDestinationTransformerModifier {
                         .append($0)
                     }
 
-                case .setItems(let items):
-                    let transformer = NavigationDestinationTransformer(.setItems)
-                    for item in items {
-                        closure(transformer, item)
-                    }
-                    return perform([AnyHashable].self, with: transformer).map {
-                        .setItems($0)
-                    }
-
                 case .removeUntil(let item):
                     let transformer = NavigationDestinationTransformer(.removeUntil)
                     closure(transformer, item)
@@ -77,6 +68,10 @@ extension NavigationDestinationTransformerModifier {
                         .contains($0)
                     }
                 }
+            } replacing: { item in
+                let transformer = NavigationDestinationTransformer(.setItems)
+                closure(transformer, item)
+                return transformer.entries(in: navigationAction)
             }
         }
     }
@@ -110,7 +105,8 @@ extension View {
     ///
     /// The transformer is applied to `append(_:)`, `setItems(_:)`, `remove(_:)`, `removeIncluding(_:)`,
     /// `removeUntil(_:)` and `contains(_:)`. When the closure does not call the transformer for an
-    /// item, that item is used as it came, so it needs a destination of its own.
+    /// item, that item is used as it came, so it needs a destination of its own. In `setItems(_:)` it
+    /// keeps its place among the transformed ones, which may be of different types.
     ///
     /// - Parameters:
     ///    - itemType: The type of item associated with the transformer.

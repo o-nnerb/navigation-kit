@@ -18,6 +18,10 @@ class NavigationStateMock: NavigationStateProtocol {
         stack = items
     }
 
+    func setEntries(_ entries: [NavigationEntry]) {
+        stack = entries.map(\.value)
+    }
+
     func append<Item: Hashable>(_ item: Item) {
         stack.append(item)
     }

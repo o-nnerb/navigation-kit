@@ -91,6 +91,21 @@ extension NavigationState: NavigationStateProtocol {
         path = .init(items)
     }
 
+    func setEntries(_ entries: [NavigationEntry]) {
+        restore = [:]
+        hashes = []
+        _path = .init()
+
+        // Each entry appends itself with its own type, so the path is built before it is published.
+        isLock = true
+        for entry in entries {
+            entry.appendToState(self)
+        }
+        isLock = false
+
+        path = _path
+    }
+
     func append<Item: Hashable>(_ item: Item) {
         restore[item.hashValue] = { [weak self] in
             self?.append(item)

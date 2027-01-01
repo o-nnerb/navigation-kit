@@ -28,11 +28,11 @@ import SwiftUI
 public struct NavigationAction {
 
     private let state: NavigationStateProtocol
-    private let resolver: [ObjectIdentifier: @MainActor (AnyHashable) -> NavigationPerform<AnyHashable>?]
+    private let resolver: [ObjectIdentifier: Resolver]
 
     private init(
         state: NavigationStateProtocol,
-        resolver: [ObjectIdentifier: @MainActor (AnyHashable) -> NavigationPerform<AnyHashable>?]
+        resolver: [ObjectIdentifier: Resolver]
     ) {
         self.state = state
         self.resolver = resolver
@@ -52,11 +52,12 @@ extension NavigationAction {
     ///
     /// - Parameter items: The items to set in the navigation stack.
     public func setItems<Item: Hashable & Sendable>(_ items: [Item]) {
-        if performIfNeeded(for: .setItems(items)) != nil {
+        guard let resolver = resolver[.init(Item.self)] else {
+            state.setItems(items)
             return
         }
 
-        state.setItems(items)
+        state.setEntries(items.flatMap { resolver.replace($0) ?? [NavigationEntry($0)] })
     }
 
     /// Replaces the whole stack with the `Codable` items, the last one being the one on top.
@@ -66,11 +67,16 @@ extension NavigationAction {
     ///
     /// - Parameter items: The items to set in the navigation stack.
     public func setItems<Item: Hashable & Codable & Sendable>(_ items: [Item]) {
-        if performIfNeeded(for: .setItems(items)) != nil {
+        guard let resolver = resolver[.init(Item.self)] else {
+            state.setItems(items)
             return
         }
 
-        state.setItems(items)
+        state.setEntries(items.flatMap { resolver.replace($0) ?? [NavigationEntry($0)] })
+    }
+
+    func setEntries(_ entries: [NavigationEntry]) {
+        state.setEntries(entries)
     }
 
     /// Pushes the item on top of the stack.
@@ -180,9 +186,24 @@ extension NavigationAction {
 
 extension NavigationAction {
 
+    fileprivate struct Resolver {
+
+        /// Performs the action on behalf of an item, unless it returns `nil`.
+        let perform: @MainActor (AnyHashable) -> NavigationPerform<AnyHashable>?
+
+        /// The entries that take the place of an item in `setItems(_:)`, or `nil` to keep the item.
+        let replace: @MainActor (AnyHashable) -> [NavigationEntry]?
+    }
+
+    /// The entries that take the place of the item in `setItems(_:)`, or `nil` to keep the item.
+    func replacement<Item: Hashable>(for item: Item) -> [NavigationEntry]? {
+        resolver[.init(Item.self)]?.replace(item)
+    }
+
     func resolver<Item: Hashable>(
         for itemType: Item.Type,
-        closure: @escaping @MainActor (NavigationPerform<Item>) -> NavigationPerform<AnyHashable>?
+        closure: @escaping @MainActor (NavigationPerform<Item>) -> NavigationPerform<AnyHashable>?,
+        replacing: @escaping @MainActor (Item) -> [NavigationEntry]?
     ) -> Self {
         guard resolver[.init(itemType)] == nil else {
             print("Resolver for \(itemType) already register")
@@ -190,13 +211,22 @@ extension NavigationAction {
         }
 
         var resolver = resolver
-        resolver[.init(itemType)] = {
-            guard let item = $0 as? NavigationPerform<Item> else {
-                fatalError()
-            }
+        resolver[.init(itemType)] = .init(
+            perform: {
+                guard let action = $0 as? NavigationPerform<Item> else {
+                    fatalError()
+                }
 
-            return closure(item)
-        }
+                return closure(action)
+            },
+            replace: {
+                guard let item = $0 as? Item else {
+                    fatalError()
+                }
+
+                return replacing(item)
+            }
+        )
 
         return .init(
             state: state,
@@ -210,10 +240,10 @@ extension NavigationAction {
     fileprivate func performIfNeeded<Item: Hashable & Sendable>(
         for action: NavigationPerform<Item>
     ) -> NavigationPerform<AnyHashable>? {
-        guard let closure = resolver[.init(Item.self)] else {
+        guard let resolver = resolver[.init(Item.self)] else {
             return nil
         }
 
-        return closure(action)
+        return resolver.perform(action)
     }
 }

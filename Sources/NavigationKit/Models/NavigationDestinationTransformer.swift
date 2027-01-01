@@ -39,6 +39,11 @@ public struct NavigationDestinationTransformer: Sendable {
     func perform(_ navigationAction: NavigationAction) -> Any? {
         state.perform(navigationAction)
     }
+
+    /// The entries of the items given to a `.setItems` transformer, or `nil` when it was not called.
+    func entries(in navigationAction: NavigationAction) -> [NavigationEntry]? {
+        state.entries(in: navigationAction)
+    }
 }
 
 extension NavigationDestinationTransformer {
@@ -46,8 +51,10 @@ extension NavigationDestinationTransformer {
     @MainActor
     fileprivate class State {
 
-        private var transformer: (@MainActor () -> Any)?
         private var executor: (@MainActor (NavigationAction) -> Any)?
+
+        /// One for each item of `setItems(_:)`, which may be of different types.
+        private var replacements = [@MainActor (NavigationAction) -> [NavigationEntry]]()
 
         private let action: NavigationDestinationTransformer.Action
 
@@ -56,93 +63,73 @@ extension NavigationDestinationTransformer {
         }
 
         private func transaction<Item>(
-            for type: Item.Type,
-            transform: @escaping @MainActor (Item?) -> Item,
+            _ item: Item,
             execute: @escaping @MainActor (NavigationAction, Item) -> Void
         ) {
-            transformer = { [transformer] in
-                transform(transformer?() as? Item)
-            }
-            executor = { [transformer] in
-                guard let item = transformer?() as? Item else {
-                    fatalError()
-                }
-
+            executor = {
                 execute($0, item)
                 return item
             }
         }
 
+        func entries(in navigationAction: NavigationAction) -> [NavigationEntry]? {
+            guard !replacements.isEmpty else {
+                return nil
+            }
+
+            return replacements.flatMap { $0(navigationAction) }
+        }
+
         func perform(_ navigationAction: NavigationAction) -> Any? {
-            executor?(navigationAction)
+            guard let entries = entries(in: navigationAction) else {
+                return executor?(navigationAction)
+            }
+
+            navigationAction.setEntries(entries)
+            return entries
         }
     }
 }
 
 extension NavigationDestinationTransformer.State {
 
+    // The two overloads are needed for the entry to know whether the item is `Codable`. Either way,
+    // the transformers above this one apply to the item too.
+
     private func setItemsTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: [Item].self,
-            transform: { ($0 ?? []) + [item] },
-            execute: { $0.setItems($1) }
-        )
+        replacements.append {
+            $0.replacement(for: item) ?? [NavigationEntry(item)]
+        }
     }
 
     private func setItemsTransaction<Item: Hashable & Codable & Sendable>(_ item: Item) {
-        transaction(
-            for: [Item].self,
-            transform: { ($0 ?? []) + [item] },
-            execute: { $0.setItems($1) }
-        )
+        replacements.append {
+            $0.replacement(for: item) ?? [NavigationEntry(item)]
+        }
     }
 
     private func appendTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { $0.append($1) }
-        )
+        transaction(item) { $0.append($1) }
     }
 
     private func appendTransaction<Item: Hashable & Codable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { $0.append($1) }
-        )
+        transaction(item) { $0.append($1) }
     }
 
     private func removeUntilTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { $0.removeUntil($1) }
-        )
+        transaction(item) { $0.removeUntil($1) }
     }
 
     private func removeIncludingTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { $0.removeIncluding($1) }
-        )
+        transaction(item) { $0.removeIncluding($1) }
     }
 
     private func removeTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { $0.remove($1) }
-        )
+        transaction(item) { $0.remove($1) }
     }
 
     private func containsTransaction<Item: Hashable & Sendable>(_ item: Item) {
-        transaction(
-            for: Item.self,
-            transform: { _ in item },
-            execute: { _, _ in }
-        )
+        transaction(item) { _, _ in }
     }
 
     func send<Item: Hashable & Sendable>(_ item: Item) {

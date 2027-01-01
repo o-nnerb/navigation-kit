@@ -10,6 +10,9 @@ protocol NavigationStateProtocol: Sendable {
 
     func setItems<Item: Hashable & Codable>(_ items: [Item])
 
+    /// Replaces the stack with items that may be of different types.
+    func setEntries(_ entries: [NavigationEntry])
+
     func append<Item: Hashable>(_ item: Item)
 
     func append<Item: Hashable & Codable>(_ item: Item)

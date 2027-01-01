@@ -165,6 +165,10 @@ extension FallbackNavigationState: NavigationStateProtocol {
         set(items.map { NavigationEntry($0) })
     }
 
+    func setEntries(_ entries: [NavigationEntry]) {
+        set(entries)
+    }
+
     func append<Item: Hashable>(_ item: Item) {
         set(entries + [NavigationEntry(item)])
     }
