@@ -8,6 +8,7 @@ on:
       - 'Sources/**'
       - 'Tests/**'
       - '.swift-format'
+      - '.swiftlint-docs.yml'
       - '.github/workflows/swift-ci.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -17,6 +18,7 @@ on:
       - 'Sources/**'
       - 'Tests/**'
       - '.swift-format'
+      - '.swiftlint-docs.yml'
       - '.github/workflows/swift-ci.yml'
   workflow_dispatch: {}
 
@@ -47,6 +49,11 @@ jobs:
       # Step 2 – Format
       enable-format: true
       format-swift-version: '6.4'
+
+      # Lint and DocC
+      enable-lint: true
+      lint-config: '.swiftlint-docs.yml'
+      enable-docc: true
 
       # Step 4 – Apple (NavigationKit declares iOS, tvOS, macOS, watchOS and visionOS)
       enable-apple-tests: true

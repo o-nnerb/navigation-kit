@@ -102,7 +102,7 @@ Otherwise the linked screen still counts and can be popped, but:
   `removeIncluding(_:)` cannot be given it.
 - `remove(_:)` of an item below it also removes it, because it cannot be pushed again.
 
-Use ``NavigationAction/append(_:)`` when the code needs to find the item later. The stack used before
+Use ``NavigationAction/append(_:)-6tvsz`` when the code needs to find the item later. The stack used before
 iOS 16 does not support `NavigationLink(value:)`.
 
 ### Related

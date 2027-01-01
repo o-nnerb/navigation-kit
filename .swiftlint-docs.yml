@@ -1,0 +1,5 @@
+# The documentation rules the CI enforces. Style rules stay in .swiftlint.yml.
+only_rules:
+  - missing_docs
+included:
+  - Sources
