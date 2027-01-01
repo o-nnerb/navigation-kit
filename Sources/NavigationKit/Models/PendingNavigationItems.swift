@@ -6,7 +6,8 @@ import SwiftUI
 /// The items a navigation stack starts with, kept in the form each implementation needs.
 struct PendingNavigationItems: Hashable {
 
-    let hashes: [Int]
+    /// The items of the system navigation, from the first one to the one on top.
+    let items: [NavigationItem]
 
     /// The items of the fallback implementation.
     let entries: [NavigationEntry]
@@ -21,7 +22,7 @@ struct PendingNavigationItems: Hashable {
 
     init<S: Sequence>(_ sequence: S) where S.Element: Hashable {
         let entries = sequence.map { NavigationEntry($0) }
-        self.hashes = entries.map(\.hash)
+        self.items = entries.map { .entry($0) }
         self.entries = entries
 
         if #available(iOS 16.0, tvOS 16.0, macOS 13.0, *) {
@@ -35,11 +36,22 @@ struct PendingNavigationItems: Hashable {
         let entries = NavigationEntryCodec.decode(codableRepresentation.navigationPath) ?? []
 
         // `hashValue` is different on each launch of the app, so the hashes saved by another launch
-        // do not find anything. The ones of the decoded items do. When some item cannot be decoded
-        // the saved ones are all there is.
+        // do not find anything. The decoded items do. When some item cannot be decoded, the names of
+        // the types and the saved hashes are all there is.
         let isComplete = entries.count * 2 == codableRepresentation.navigationPath.count
 
-        self.hashes = isComplete ? entries.map(\.hash) : codableRepresentation.hashes
+        if isComplete {
+            self.items = entries.map { .entry($0) }
+        } else {
+            // The strings go from the last item to the first one, and the hashes the other way around.
+            let strings = codableRepresentation.navigationPath
+            let typeNames = stride(from: 0, to: strings.count, by: 2).map { strings[$0] }
+
+            self.items = zip(typeNames.reversed(), codableRepresentation.hashes).map {
+                .saved(typeName: $0, hash: $1)
+            }
+        }
+
         self.entries = isComplete ? entries : []
 
         if #available(iOS 16.0, tvOS 16.0, macOS 13.0, *) {
@@ -49,11 +61,14 @@ struct PendingNavigationItems: Hashable {
         }
     }
 
+    // The stack starts over when these change. Like SwiftUI identity, this goes by hash and not by
+    // `==`: a model may hash only what identifies the screen, and a new value for anything else must
+    // not drop what was pushed.
     func hash(into hasher: inout Hasher) {
-        hashes.hash(into: &hasher)
+        items.map(\.identity).hash(into: &hasher)
     }
 
     static func == (_ lhs: Self, _ rhs: Self) -> Bool {
-        lhs.hashes == rhs.hashes
+        lhs.items.map(\.identity) == rhs.items.map(\.identity)
     }
 }

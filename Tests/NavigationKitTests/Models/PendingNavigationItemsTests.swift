@@ -17,7 +17,7 @@ import Testing
 
         // Then
         #expect(pending.entries.isEmpty)
-        #expect(pending.hashes == [])
+        #expect(pending.items.map(\.savedHash) == [])
 
         if #available(iOS 16.0, tvOS 16.0, macOS 13.0, *) {
             #expect(pending.path.count == 0)
@@ -33,7 +33,7 @@ import Testing
 
         // Then
         #expect(pending.entries.map(\.value) == [AnyHashable(1)])
-        #expect(pending.hashes == [1.hashValue])
+        #expect(pending.items.map(\.savedHash) == [1.hashValue])
 
         if #available(iOS 16.0, tvOS 16.0, macOS 13.0, *) {
             #expect(pending.path.count == 1)
@@ -74,7 +74,7 @@ import Testing
         let pending = PendingNavigationItems(codableRepresentation)
 
         // Then
-        #expect(pending.hashes == [1.hashValue, 2.hashValue])
+        #expect(pending.items.map(\.savedHash) == [1.hashValue, 2.hashValue])
     }
 
     @Test func pendingItems_whenCodableRepresentationIsInvalid_shouldKeepTheSavedHashes() async throws {
@@ -89,6 +89,6 @@ import Testing
 
         // Then
         #expect(pending.entries.isEmpty)
-        #expect(pending.hashes == [42])
+        #expect(pending.items.map(\.savedHash) == [42])
     }
 }

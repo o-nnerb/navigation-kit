@@ -19,6 +19,16 @@ struct NavigationEntry: Identifiable {
         value.hashValue
     }
 
+    /// Whether the entry holds this item. Items of different types never match, even when their
+    /// values have the same hash or compare equal as `AnyHashable` (`1` as `Int` and as `Int8`).
+    func matches<Item: Hashable>(_ item: Item) -> Bool {
+        matches(AnyHashable(item))
+    }
+
+    private func matches(_ item: AnyHashable) -> Bool {
+        type(of: value.base) == type(of: item.base) && value == item
+    }
+
     init<Item: Hashable>(_ item: Item) {
         self.value = AnyHashable(item)
         self.encodeValue = nil
