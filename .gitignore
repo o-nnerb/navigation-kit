@@ -11,3 +11,4 @@ DerivedData/
 *.xcscheme
 
 .swiftpm
+artifacts/
