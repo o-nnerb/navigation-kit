@@ -2,4 +2,5 @@ version: 1
 builder:
   configs:
     - documentation_targets: [NavigationKit]
+      platform: ios
       custom_documentation_parameters: [--experimental-skip-synthesized-symbols]
