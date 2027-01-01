@@ -61,11 +61,14 @@ struct PendingNavigationItems: Hashable {
         }
     }
 
+    // The stack starts over when these change. Like SwiftUI identity, this goes by hash and not by
+    // `==`: a model may hash only what identifies the screen, and a new value for anything else must
+    // not drop what was pushed.
     func hash(into hasher: inout Hasher) {
-        items.hash(into: &hasher)
+        items.map(\.identity).hash(into: &hasher)
     }
 
     static func == (_ lhs: Self, _ rhs: Self) -> Bool {
-        lhs.items == rhs.items
+        lhs.items.map(\.identity) == rhs.items.map(\.identity)
     }
 }

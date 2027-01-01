@@ -3,7 +3,7 @@
 
 /// What `NavigationState` knows about each position of its `NavigationPath`, which cannot be read
 /// back item by item.
-enum NavigationItem: Hashable {
+enum NavigationItem {
 
     /// An item that can be compared and appended again.
     case entry(NavigationEntry)
@@ -15,6 +15,23 @@ enum NavigationItem: Hashable {
     /// An item the system added to the path, which cannot be read back from it. It matches nothing
     /// and cannot be appended again.
     case unknown
+
+    /// The type and the hash of an item, which tell whether the items a stack starts with changed.
+    struct Identity: Hashable {
+        let typeName: String
+        let hash: Int
+    }
+
+    var identity: Identity {
+        switch self {
+        case .entry(let entry):
+            return Identity(typeName: _typeName(type(of: entry.value.base), qualified: true), hash: entry.hash)
+        case .saved(let typeName, let hash):
+            return Identity(typeName: typeName, hash: hash)
+        case .unknown:
+            return Identity(typeName: "", hash: 0)
+        }
+    }
 
     var savedHash: Int {
         switch self {

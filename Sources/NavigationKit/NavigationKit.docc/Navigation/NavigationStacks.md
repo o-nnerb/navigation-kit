@@ -89,8 +89,14 @@ if navigationAction.contains(LoginScene()) {
 
 On iOS 16, tvOS 16, macOS 13 and later, `NavigationLink(value:)` inside the stack pushes an item
 without going through ``NavigationAction``, so destination transformers do not apply to it. The stack
-can only read that item back when every item in it is `Codable`. Otherwise the linked screen still
-counts and can be popped, but:
+reads that item back only when all of these are true:
+
+- Every item in the stack is `Codable`.
+- The type of the linked item is not `private`, local to a function or generic.
+- The stack did not start with items, as in `NKNavigationStack([item])`. Starting empty or from a
+  saved representation is fine.
+
+Otherwise the linked screen still counts and can be popped, but:
 
 - ``NavigationAction/contains(_:)`` is `false` for it, and `removeUntil(_:)` and
   `removeIncluding(_:)` cannot be given it.

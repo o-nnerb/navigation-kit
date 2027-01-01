@@ -46,7 +46,6 @@ import Testing
     @Test func entry_whenTypesDiffer_shouldNotMatch() async throws {
         #expect(UserScene(id: 5).hashValue == PostScene(id: 5).hashValue)
         #expect(!Self.user(5).matches(PostScene(id: 5)))
-        #expect(Self.user(5) != Self.post(5))
         #expect(!NavigationEntry(1).matches(Int8(1)))
         #expect(Self.user(5).matches(UserScene(id: 5)))
     }
@@ -173,6 +172,50 @@ import Testing
         // Then
         #expect(state.contains(PostScene(id: 1)))
         #expect(!state.contains(UserScene(id: 1)))
+    }
+
+    /// Hashes only what identifies the screen, and compares everything.
+    struct Detail: Hashable, Sendable {
+        let id: Int
+        let title: String
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+        }
+    }
+
+    /// An item that is not equal to itself.
+    struct Measure: Hashable, Sendable {
+        let value: Double
+    }
+
+    @Test(arguments: NavigationStateHarness.all)
+    func apply_whenTheItemsKeepTheirHash_shouldKeepTheStack(_ harness: NavigationStateHarness) async throws {
+        // Given
+        let state = harness.makeState()
+        harness.apply(PendingNavigationItems([Detail(id: 1, title: "Old")]), state)
+        state.append(UserScene(id: 1))
+
+        // When
+        harness.apply(PendingNavigationItems([Detail(id: 1, title: "New")]), state)
+
+        // Then
+        #expect(state.count == 2)
+    }
+
+    @Test(arguments: NavigationStateHarness.all)
+    func apply_whenAnItemIsNotEqualToItself_shouldKeepTheStack(_ harness: NavigationStateHarness) async throws {
+        // Given
+        let state = harness.makeState()
+        let items = [Measure(value: .nan)]
+        harness.apply(PendingNavigationItems(items), state)
+        state.append(UserScene(id: 1))
+
+        // When
+        harness.apply(PendingNavigationItems(items), state)
+
+        // Then
+        #expect(state.count == 2)
     }
 
     @Test func pendingItems_whenItemsCannotBeDecoded_shouldMatchByTypeNameAndSavedHash() async throws {
