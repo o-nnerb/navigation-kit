@@ -8,9 +8,9 @@ import SwiftUI
 final class NavigationState: ObservableObject {
 
     private var _path = NavigationPath()
-    private var restore: [Int: () -> Void] = [:]
-    private var hashes: [Int] = []
-    private var lastPendingNavigationItemsHashValue: Int?
+    /// One for each item of the path.
+    private var items: [NavigationItem] = []
+    private var lastPendingItems: PendingNavigationItems?
 
     private var isLock = false
 
@@ -20,7 +20,7 @@ final class NavigationState: ObservableObject {
             _path = newValue
             if !isLock {
                 objectWillChange.send()
-                updateHashes()
+                updateItems()
             }
         }
     }
@@ -36,31 +36,43 @@ final class NavigationState: ObservableObject {
     }
 
     private func updatePendingItems(_ pendingItems: PendingNavigationItems?) {
-        let hashValue = pendingItems?.hashValue
-
-        guard lastPendingNavigationItemsHashValue != hashValue else {
+        guard lastPendingItems != pendingItems else {
             return
         }
 
-        lastPendingNavigationItemsHashValue = hashValue
-        hashes = pendingItems?.hashes ?? []
+        lastPendingItems = pendingItems
+        items = pendingItems?.items ?? []
         _path = pendingItems?.path ?? .init()
+    }
 
-        // The path cannot be read back item by item, so the items that start the stack need a way to
-        // be appended again, for `remove(_:)` to rebuild the path without them.
-        restore = [:]
-
-        for entry in pendingItems?.entries ?? [] {
-            restore[entry.hash] = { [weak self] in
-                if let self {
-                    entry.appendToState(self)
-                }
-            }
+    /// Follows a change of the path made by the system: going back removes items from the top, and a
+    /// `NavigationLink(value:)` adds one without going through this state.
+    private func updateItems() {
+        if path.count < items.count {
+            items.removeLast(items.count - path.count)
+        } else if path.count > items.count {
+            items.append(contentsOf: pushedItems(path.count - items.count))
         }
     }
 
-    private func updateHashes() {
-        hashes = Array(hashes[0..<path.count])
+    /// The `count` items on top of the path. The path only gives them back through its
+    /// representation, which it has when all of its items are `Codable`.
+    private func pushedItems(_ count: Int) -> [NavigationItem] {
+        let strings = path.codable.flatMap { NavigationPathCodec.strings(from: $0) } ?? []
+
+        guard strings.count >= count * 2 else {
+            return Array(repeating: .unknown, count: count)
+        }
+
+        // Each item is a type name and a JSON, and the one on top comes first.
+        return (0..<count).reversed().map { index in
+            NavigationEntryCodec.decode(Array(strings[index * 2..<index * 2 + 2]))?.first
+                .map { .entry($0) } ?? .unknown
+        }
+    }
+
+    private func index<Item: Hashable>(of item: Item) -> Int? {
+        items.firstIndex { $0.matches(item) }
     }
 }
 
@@ -70,30 +82,17 @@ final class NavigationState: ObservableObject {
 extension NavigationState: NavigationStateProtocol {
 
     func setItems<Item: Hashable>(_ items: [Item]) {
-        for item in items {
-            restore[item.hashValue] = { [weak self] in
-                self?.append(item)
-            }
-        }
-
-        self.hashes = items.map(\.hashValue)
+        self.items = items.map { .entry(NavigationEntry($0)) }
         path = .init(items)
     }
 
     func setItems<Item: Hashable & Codable>(_ items: [Item]) {
-        for item in items {
-            restore[item.hashValue] = { [weak self] in
-                self?.append(item)
-            }
-        }
-
-        self.hashes = items.map(\.hashValue)
+        self.items = items.map { .entry(NavigationEntry($0)) }
         path = .init(items)
     }
 
     func setEntries(_ entries: [NavigationEntry]) {
-        restore = [:]
-        hashes = []
+        items = []
         _path = .init()
 
         // Each entry appends itself with its own type, so the path is built before it is published.
@@ -107,64 +106,50 @@ extension NavigationState: NavigationStateProtocol {
     }
 
     func append<Item: Hashable>(_ item: Item) {
-        restore[item.hashValue] = { [weak self] in
-            self?.append(item)
-        }
-
-        hashes.append(item.hashValue)
+        items.append(.entry(NavigationEntry(item)))
         path.append(item)
     }
 
     func append<Item: Hashable & Codable>(_ item: Item) {
-        restore[item.hashValue] = { [weak self] in
-            self?.append(item)
-        }
-
-        hashes.append(item.hashValue)
+        items.append(.entry(NavigationEntry(item)))
         path.append(item)
     }
 
     func removeIncluding<Item: Hashable>(_ item: Item) {
-        guard let index = hashes.firstIndex(of: item.hashValue) else {
+        guard let index = index(of: item) else {
             return
         }
 
-        for hash in hashes[index..<hashes.endIndex] {
-            restore[hash] = nil
-        }
-
         let k = path.count - index
-        hashes.removeLast(k)
+        items.removeLast(k)
         path.removeLast(k)
     }
 
     func removeUntil<Item: Hashable>(_ item: Item) {
-        guard let index = hashes.firstIndex(of: item.hashValue) else {
+        guard let index = index(of: item) else {
             return
         }
 
-        for hash in hashes[index + 1..<hashes.endIndex] {
-            restore[hash] = nil
-        }
-
         let k = path.count - (index + 1)
-        hashes.removeLast(k)
+        items.removeLast(k)
         path.removeLast(k)
     }
 
     func remove<Item: Hashable>(_ item: Item) {
-        guard let index = hashes.firstIndex(of: item.hashValue) else {
+        guard let index = index(of: item) else {
             return
         }
 
-        let hash = hashes.remove(at: index)
-        restore[hash] = nil
+        let above = items[(index + 1)...]
 
-        _path = .init()
+        _path.removeLast(path.count - index)
+        items.removeLast(items.count - index)
 
+        // The items above the removed one are appended again. The ones that cannot be read back from
+        // the path are lost.
         isLock = true
-        for hash in hashes {
-            restore[hash]?()
+        for case .entry(let entry) in above {
+            entry.appendToState(self)
         }
         isLock = false
 
@@ -176,24 +161,17 @@ extension NavigationState: NavigationStateProtocol {
     }
 
     func removeAll() {
-        restore = [:]
-        hashes.removeLast(hashes.count)
+        items = []
         path.removeLast(path.count)
     }
 
     func removeLast() {
-        let hash = hashes.removeLast()
-        restore[hash] = nil
+        items.removeLast()
         path.removeLast()
     }
 
     func removeLast(_ k: Int) {
-        let index = hashes.index(hashes.endIndex, offsetBy: -k)
-        for hash in hashes[index..<hashes.endIndex] {
-            restore[hash] = nil
-        }
-
-        hashes.removeLast(k)
+        items.removeLast(k)
         path.removeLast(k)
     }
 
@@ -207,12 +185,12 @@ extension NavigationState: NavigationStateProtocol {
             .map {
                 .init(
                     navigationPath: $0,
-                    hashes: hashes
+                    hashes: items.map(\.savedHash)
                 )
             }
     }
 
     func contains<Item: Hashable>(_ item: Item) -> Bool {
-        hashes.contains(item.hashValue)
+        index(of: item) != nil
     }
 }

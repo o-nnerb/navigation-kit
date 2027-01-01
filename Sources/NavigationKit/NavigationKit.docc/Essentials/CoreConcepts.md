@@ -60,7 +60,7 @@ module with no views. That is what lets one feature open another without importi
 Destinations and resolver inputs also have to be `Sendable`. Swift infers it for most structs and enums
 inside a module; a `public` type has to declare it.
 
-Equality matters. The stack finds an item by its hash value, so two equal items are one item for
-``NavigationAction/contains(_:)`` and the removal operations, and ``ObjectConnection`` keeps the view
-model while the input is equal. Put in the model what identifies the screen, not data that changes
+Equality matters. The stack finds an item by its type and `==`, so two equal items of the same type
+are one item for ``NavigationAction/contains(_:)`` and the removal operations, and items of different
+types never match. ``ObjectConnection`` keeps the view model while the input is equal. Put in the model what identifies the screen, not data that changes
 while it is shown.

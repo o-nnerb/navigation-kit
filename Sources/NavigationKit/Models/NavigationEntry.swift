@@ -4,7 +4,7 @@
 import Foundation
 
 /// A type-erased item of the fallback navigation stack.
-struct NavigationEntry: Identifiable {
+struct NavigationEntry: Identifiable, Hashable {
 
     let id = UUID()
     let value: AnyHashable
@@ -17,6 +17,25 @@ struct NavigationEntry: Identifiable {
 
     var hash: Int {
         value.hashValue
+    }
+
+    /// Whether the entry holds this item. Items of different types never match, even when their
+    /// values have the same hash or compare equal as `AnyHashable` (`1` as `Int` and as `Int8`).
+    func matches<Item: Hashable>(_ item: Item) -> Bool {
+        matches(AnyHashable(item))
+    }
+
+    private func matches(_ item: AnyHashable) -> Bool {
+        type(of: value.base) == type(of: item.base) && value == item
+    }
+
+    /// Two entries are equal when they hold the same item, whatever their `id`.
+    static func == (_ lhs: Self, _ rhs: Self) -> Bool {
+        lhs.matches(rhs.value)
+    }
+
+    func hash(into hasher: inout Hasher) {
+        value.hash(into: &hasher)
     }
 
     init<Item: Hashable>(_ item: Item) {

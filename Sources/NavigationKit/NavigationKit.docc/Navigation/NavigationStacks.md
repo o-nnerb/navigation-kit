@@ -11,8 +11,9 @@ them. This article covers what that action can do beyond `append(_:)`. The setup
 Read the action from the environment only in views that are inside a stack. Outside of one, such as in
 the sidebar of a split view, reading `navigationAction` stops the program.
 
-Items are compared by their `Hashable` value. Two equal items are the same item for the operations
-below, and the first one in the stack is the one found.
+Items are compared by their type and `==`. Two equal items of the same type are the same item for the
+operations below, and the first one in the stack is the one found. Items of different types never
+match, even when their properties are the same.
 
 ### Push and replace
 
@@ -83,6 +84,20 @@ if navigationAction.contains(LoginScene()) {
     navigationAction.removeIncluding(LoginScene())
 }
 ```
+
+### Items pushed by a NavigationLink
+
+On iOS 16, tvOS 16, macOS 13 and later, `NavigationLink(value:)` inside the stack pushes an item
+without going through ``NavigationAction``, so destination transformers do not apply to it. The stack
+can only read that item back when every item in it is `Codable`. Otherwise the linked screen still
+counts and can be popped, but:
+
+- ``NavigationAction/contains(_:)`` is `false` for it, and `removeUntil(_:)` and
+  `removeIncluding(_:)` cannot be given it.
+- `remove(_:)` of an item below it also removes it, because it cannot be pushed again.
+
+Use ``NavigationAction/append(_:)`` when the code needs to find the item later. The stack used before
+iOS 16 does not support `NavigationLink(value:)`.
 
 ### Related
 

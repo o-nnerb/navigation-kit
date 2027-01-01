@@ -37,7 +37,7 @@ final class FallbackNavigationState: ObservableObject {
     /// item each time the previous push is done.
     private(set) var displayedCount = 0
 
-    private var lastPendingNavigationItemsHashValue: Int?
+    private var lastPendingItems: PendingNavigationItems?
     private var lastPush: Date?
     private var lastAppear: Date?
     private var waitingForReadinessSince: Date?
@@ -47,13 +47,11 @@ final class FallbackNavigationState: ObservableObject {
 
     /// Applies the items the stack starts with, once for each different value.
     func update(_ pendingItems: PendingNavigationItems?) {
-        let hashValue = pendingItems?.hashValue
-
-        guard lastPendingNavigationItemsHashValue != hashValue else {
+        guard lastPendingItems != pendingItems else {
             return
         }
 
-        lastPendingNavigationItemsHashValue = hashValue
+        lastPendingItems = pendingItems
         entries = pendingItems?.entries ?? []
         displayedCount = 0
         lastPush = nil
@@ -149,7 +147,7 @@ final class FallbackNavigationState: ObservableObject {
     }
 
     private func index<Item: Hashable>(of item: Item) -> Int? {
-        entries.firstIndex { $0.hash == item.hashValue }
+        entries.firstIndex { $0.matches(item) }
     }
 }
 
