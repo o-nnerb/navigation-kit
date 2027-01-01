@@ -122,33 +122,8 @@ final class UsersViewModel {
 
 Where Observation is not available, keep `ObservableObject`. Both can coexist in the same app.
 
-### Know when the screen is on screen
+### Related
 
-``SwiftUICore/View/viewState(_:keyPath:)`` writes `.active` to a property of the view model when the
-view appears and `.inactive` when it disappears. The view model reacts in `didSet`, or by observing
-the property, to load data only when the screen is shown:
-
-```swift
-@MainActor
-final class UsersViewModel: ObservableObject {
-    var viewState: ViewState = .inactive {
-        didSet {
-            if viewState == .active {
-                Task { await load() }
-            }
-        }
-    }
-    // ...
-}
-
-UsersView(viewModel: viewModel)
-    .viewState(viewModel, keyPath: \.viewState)
-```
-
-## Topics
-
-### Building the screen
-
-- ``ObjectConnection``
-- ``SceneTransaction``
-- ``ViewState``
+<doc:ScreenLifecycle> lets the view model know when its screen is visible, <doc:ReturningResults>
+covers a screen that answers the one that opened it, and <doc:TestingAndPreviews> shows how to test
+each of the three parts on its own.

@@ -31,3 +31,5 @@ Test on the earliest version you ship, because the behavior of the transitions d
 The Observation framework is the exception: it needs iOS 17, tvOS 17, macOS 14, watchOS 10 or
 visionOS 1, so a view model that must run before that remains an `ObservableObject`. See
 <doc:Coordinators>.
+
+Some presentations depend on the platform instead of the version. See <doc:PresentingFromActions>.
