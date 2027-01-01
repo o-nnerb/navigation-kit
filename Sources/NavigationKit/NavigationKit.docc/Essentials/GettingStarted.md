@@ -95,7 +95,8 @@ created, so it can change, or be replaced in a preview, without touching `HomeVi
 
 ### Where to go next
 
-- <doc:NavigationStacks> covers the operations on the stack, split views and saving the stack.
+- <doc:CoreConcepts> explains how the pieces relate and where each modifier goes.
+- <doc:NavigationStacks> covers the operations on the stack.
 - <doc:ViewResolvers> and <doc:SceneActions> cover showing screens that are not pushed, and
   communicating with parts of the app that the view does not know.
 - <doc:ModularApps> shows how the pieces fit in an app divided in modules.

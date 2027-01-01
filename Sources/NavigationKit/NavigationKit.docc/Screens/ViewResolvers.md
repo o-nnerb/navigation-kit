@@ -55,6 +55,9 @@ Reading `viewResolver` where nothing was registered above stops the program, and
 type that was never registered. Register every model that is resolved, and do it in one place close to
 the root.
 
+When the same type is registered twice, the registration further out wins and the inner one is ignored,
+with a message in the console. A module cannot replace a view the host already registered.
+
 ### Replace a view in a preview
 
 Because the caller only holds the model, a preview or a test can register a different view for it:
@@ -71,12 +74,4 @@ Because the caller only holds the model, a preview or a test can register a diff
 
 The modifiers that present a sheet, a popover or a full-screen cover build their content with the
 resolver, so the `viewResolver(for:_:)` calls have to be applied after them, further out in the
-hierarchy. They are described in <doc:SceneActions>.
-
-## Topics
-
-### Resolving
-
-- ``ViewResolver``
-- ``SwiftUICore/EnvironmentValues/viewResolver``
-- ``SwiftUICore/View/viewResolver(for:_:)``
+hierarchy. They are described in <doc:PresentingFromActions>.

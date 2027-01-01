@@ -21,66 +21,92 @@ environment. A view asks for what it needs and the code that sets up the hierarc
 It runs on iOS 15, tvOS 15, macOS 12, watchOS 9 and visionOS 1. On the versions without
 `NavigationStack` an equivalent implementation is used, with the same API.
 
+Start with <doc:GettingStarted>, then read <doc:CoreConcepts>.
+
 ## Topics
 
 ### Essentials
 
 - <doc:GettingStarted>
+- <doc:CoreConcepts>
 
-### Navigating
+### Navigating the stack
 
 - <doc:NavigationStacks>
+- <doc:DestinationTransformers>
+- <doc:SavingAndRestoring>
+- <doc:SplitViews>
+
+### Showing screens that are not pushed
+
+- <doc:ViewResolvers>
+- <doc:PresentingFromActions>
+
+### Talking between screens
+
+- <doc:SceneActions>
+- <doc:ReturningResults>
+
+### Building a screen
+
+- <doc:Coordinators>
+- <doc:ScreenLifecycle>
+- <doc:TestingAndPreviews>
+
+### Organizing an app
+
+- <doc:ModularApps>
+
+### Platforms, versions and problems
+
+- <doc:SupportingEarlierOSVersions>
+- <doc:MigratingToVersion2>
+- <doc:Troubleshooting>
+
+### Stack API
+
 - ``NKNavigationStack``
 - ``NKNavigationSplitView``
 - ``NavigationAction``
 - ``NavigationAction/CodableRepresentation``
 - ``SwiftUICore/EnvironmentValues/navigationAction``
 - ``SwiftUICore/View/nkNavigationDestination(for:destination:)``
+- ``NavigationDestinationTransformer``
+- ``SwiftUICore/View/navigationDestinationTransformer(for:closure:)``
 
-### Showing a screen by its model
+### View resolution API
 
-- <doc:ViewResolvers>
 - ``ViewResolver``
 - ``SwiftUICore/EnvironmentValues/viewResolver``
 - ``SwiftUICore/View/viewResolver(for:_:)``
 
-### Sending actions between screens
+### Scene action API
 
-- <doc:SceneActions>
 - ``SceneAction``
 - ``SwiftUICore/EnvironmentValues/sceneAction``
 - ``SwiftUICore/View/sceneActionEnabled()``
 - ``SwiftUICore/View/sceneAction(for:perform:)``
+- ``SceneActionTransformer``
+- ``SwiftUICore/View/sceneActionTransformer(for:_:)``
+
+### Presentation API
+
 - ``SwiftUICore/View/sceneActionSheet(for:onDismiss:reducer:)``
 - ``SwiftUICore/View/sceneActionSheet(for:onDismiss:)``
 - ``SwiftUICore/View/sceneActionPopover(for:attachmentAnchor:arrowEdge:onDismiss:reducer:)``
 - ``SwiftUICore/View/sceneActionPopover(for:attachmentAnchor:arrowEdge:onDismiss:)``
+- ``SwiftUICore/View/sceneActionFullScreenCover(for:onDismiss:reducer:)``
+- ``SwiftUICore/View/sceneActionFullScreenCover(for:onDismiss:)``
 - ``SwiftUICore/View/sceneActionAlert(for:title:actions:message:)``
 - ``SwiftUICore/View/sceneActionAlert(for:title:actions:)``
 - ``SwiftUICore/View/sceneActionConfirmationDialog(for:titleVisibility:title:actions:message:)``
 - ``SwiftUICore/View/sceneActionConfirmationDialog(for:titleVisibility:title:actions:)``
 
-### Translating actions and items
+### Screen API
 
-- ``SceneActionTransformer``
-- ``SwiftUICore/View/sceneActionTransformer(for:_:)``
-- ``NavigationDestinationTransformer``
-- ``SwiftUICore/View/navigationDestinationTransformer(for:closure:)``
-
-### Building a screen
-
-- <doc:Coordinators>
 - ``ObjectConnection``
 - ``SceneTransaction``
 - ``ViewState``
 - ``SwiftUICore/View/viewState(_:)``
 - ``SwiftUICore/View/viewState(_:keyPath:)``
-
-### Organizing an app
-
-- <doc:ModularApps>
-- <doc:SupportingEarlierOSVersions>
-
-### Other types
-
 - ``Closure``

@@ -34,20 +34,20 @@ send to it.
 ```swift
 // GithubKit
 
-public enum AuthenticationAppScene: Hashable {
+public enum AuthenticationAppScene: Hashable, Sendable {
     case login(Login)
 
-    public struct Login: Hashable {
+    public struct Login: Hashable, Sendable {
         public init() {}
     }
 }
 
-public enum AuthenticationAppAction: Hashable {
+public enum AuthenticationAppAction: Hashable, Sendable {
     case error(Failure)
     case authenticated
     case logout
 
-    public struct Failure: Hashable {
+    public struct Failure: Hashable, Sendable {
         public let message: String
 
         public init(message: String) {
@@ -56,16 +56,19 @@ public enum AuthenticationAppAction: Hashable {
     }
 }
 
-public enum HomeAppScene: Hashable {
+public enum HomeAppScene: Hashable, Sendable {
     case home(Home)
 
-    public struct Home: Hashable {
+    public struct Home: Hashable, Sendable {
         public init() {}
     }
 }
 ```
 
 Nothing here says how a screen looks or which module builds it.
+
+The scenes declare `Sendable` because the stack and the view resolver require it, and Swift does not
+infer it for `public` types.
 
 ### The entry point of a mini app
 
@@ -127,7 +130,7 @@ struct HomeAppDescriptor: ViewModifier {
 When a mini app is divided in features, each feature has a descriptor of its own, and the one of the
 app applies them with `.modifier(UsersFeatureDescriptor())`. The transformer lets the app navigate
 with a single enum, `HomeFeatureScene`, while the destinations stay registered for the models of
-each screen. See <doc:NavigationStacks>.
+each screen. See <doc:DestinationTransformers>.
 
 ### The actions: how the app listens
 
@@ -153,7 +156,7 @@ struct AuthenticationAppActions: ViewModifier {
 ```
 
 `AlertsFeatureAction` never leaves the module. The alert feature handles it with
-`sceneAction(for:perform:)` and shows an alert, as in <doc:SceneActions>. The contract exposes what
+`sceneAction(for:perform:)` and shows an alert, as in <doc:PresentingFromActions>. The contract exposes what
 other modules may do, `AuthenticationAppAction.error`, and the module is free to change how it does
 it.
 
@@ -267,12 +270,3 @@ Because the module only needs the host for the scene and the actions, its sample
 `Sample` target of each package in the project does what the host does for one module: registers its
 resolver, calls `sceneActionEnabled()` and shows its entry scene. Actions it sends that nobody
 handles are dropped, so the module can run without the others.
-
-## Topics
-
-### Related articles
-
-- <doc:NavigationStacks>
-- <doc:ViewResolvers>
-- <doc:SceneActions>
-- <doc:Coordinators>
