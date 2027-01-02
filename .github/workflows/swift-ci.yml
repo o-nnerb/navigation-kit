@@ -60,6 +60,9 @@ jobs:
       package-name: "NavigationKit"
       xcode-version: '27.3'
       apple-coverage-enabled: true
+      # Xcode's compilation cache for the Apple tests. Pull requests only restore it; a push to
+      # main saves it.
+      apple-tests-compilation-cache-enabled: true
       apple-tests-matrix: >-
         [{"destination":"platform=iOS Simulator,arch=arm64,name=iPhone 18 Pro,OS=27.2","name":"iOS"},
         {"destination":"platform=watchOS Simulator,arch=arm64,name=Apple Watch Series 12 (42mm),OS=27.2","name":"watchOS"},
